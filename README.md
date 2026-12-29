@@ -1,59 +1,55 @@
 # Wushiland Prep
 
-A responsive browser-based prep forecasting dashboard for tracking daily production and estimating what to prepare next.
+**Smarter preparation. Better daily operations.**
+
+Wushiland Prep is a preparation forecasting tool designed to help staff make better decisions about daily production.
+
+Instead of relying entirely on guesswork, the application uses recorded production checkpoints and historical preparation data to estimate what should be prepared next.
 
 ## Features
 
-- Email/password account creation and login with Firebase Authentication.
-- Cloud Firestore storage separated by Firebase user ID.
-- Date-based daily history with previous/next date navigation.
-- Timestamped production checkpoints.
-- Closing totals for made and thrown-out quantities.
-- Per-user fallback estimates.
-- Lightweight Ridge Regression forecasting with a historical baseline fallback.
-- Responsive static website suitable for GitHub Pages.
+- **Prep Forecasting:** Get estimates for how much to prepare based on current conditions and historical patterns.
+- **Daily Checkpoints:** Record production throughout the day to track how preparation progresses.
+- **Daily History:** Review previously recorded production and preparation data.
+- **Closing Records:** Record total quantities prepared and discarded at the end of the day.
+- **Personal Accounts:** Sign in to access your saved records.
+- **Responsive Interface:** Access the application from a desktop, tablet, or mobile browser.
 
-## Tech stack
+## Getting Started
 
-HTML, CSS, JavaScript ES modules, Firebase Authentication, Cloud Firestore, GitHub Pages, and a JavaScript Ridge Regression model.
+1. Open the Wushiland Prep website.
+2. Create an account using your email and password.
+3. Sign in to access the preparation dashboard.
+4. Select the current day type and enter the relevant operating conditions.
+5. Enter current batch and available preparation quantities.
+6. Review the recommended preparation estimates.
+7. Save checkpoints throughout the day to build a record of production.
+8. At closing, record the total quantities prepared and discarded.
 
-## Project structure
+## How Forecasting Works
 
-```text
-wushiland-prep/
-├── index.html
-├── css/styles.css
-├── js/data.js
-├── js/firebase-config.js
-├── js/firebase.js
-├── js/main.js
-└── js/model.js
-```
+Wushiland Prep uses historical production checkpoints and closing records to estimate preparation needs.
 
-## Getting started
+The forecasting system combines historical averages with a lightweight regression model when sufficient historical data is available.
 
-1. Follow `SETUP.md` to create and configure a Firebase project.
-2. Put the Firebase Web App config in `js/firebase-config.js`.
-3. Enable Email/Password Authentication and create Firestore.
-4. Publish the Firestore rules from `SETUP.md`.
-5. Run locally with `python -m http.server 8000`, or deploy the folder to GitHub Pages.
+Forecasts are estimates rather than guaranteed demand predictions. Staff should continue using their judgment when deciding how much to prepare.
 
-## Data model
+## Data and Privacy
 
-```text
-users/{uid}/days/{YYYY-MM-DD}
-users/{uid}/settings/baselines
-```
+Each account has its own saved records. Users can access their own historical preparation data after signing in.
 
-Each login sees only its own records when the recommended Firestore security rules are enabled. Daily history and forecast fallback settings load from Firestore after sign-in.
+Records are stored using Firebase Authentication and Cloud Firestore.
 
-## Forecasting notes
+Currently, records are associated with individual accounts and are not automatically shared between employees.
 
-The model uses timestamped cumulative-use checkpoints and closing net usage (total made minus thrown out) as a rough historical demand target. It is not a generative AI model. Until enough checkpoint history is available, the app uses historical daily estimates and configurable fallback values.
+## Important Notes
 
-## Limitations
+- Forecast accuracy improves as more reliable historical records are collected.
+- Closing totals use quantities prepared minus quantities discarded as an approximate measure of usage.
+- Actual customer demand may differ from estimated usage.
+- Preparation recommendations should always be reviewed by staff before making production decisions.
 
-- Shop operating hours are currently configured for 11 AM–10 PM.
-- Net made-minus-waste is only a proxy for demand.
-- Records are private to each account, not shared across employees.
-- Forecasts should be evaluated against actual outcomes before operational reliance.
+---
+
+**Wushiland Prep**  
+A tool for smarter daily preparation.
