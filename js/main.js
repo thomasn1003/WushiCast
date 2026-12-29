@@ -78,6 +78,8 @@ function events(){
   saveBaselineSettings();
  }update()});
  document.addEventListener("change",update);
+ // Explicitly refresh recommendations when the selected day type changes.
+ $("day").addEventListener("change",update);
  $("checkpoint").addEventListener("click",checkpoint);$("save").addEventListener("click",saveClosing);
  $("ld").addEventListener("change",()=>{$("lt").value=String(dayTypeForDate($("ld").value))});
  $("historyDate").addEventListener("change",renderHistory);

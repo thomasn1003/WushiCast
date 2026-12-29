@@ -12,12 +12,25 @@ function solve(A,b){
   for(let r=0;r<n;r++)if(r!==c){const k=M[r][c];for(let j=c;j<=n;j++)M[r][j]-=k*M[c][j]}
  }return M.map(r=>r[n]);
 }
+function weightedAverage(entries){
+ if(!entries.length)return null;
+ let sum=0,weights=0;
+ entries.forEach((x,j)=>{const w=Math.pow(.97,entries.length-1-j);sum+=x.v*w;weights+=w});
+ return Math.max(0,sum/weights);
+}
 function baseline(i,type,days,fallback){
- const entries=Object.values(days).filter(d=>d.used?.[i]!=null).map(d=>({v:+d.used[i],type:+d.type}));
- const same=entries.filter(x=>x.type===type),pool=same.length?same:entries;
- if(!pool.length)return {value:fallback,count:0};
- let sum=0,weights=0;pool.forEach((x,j)=>{const w=Math.pow(.97,pool.length-1-j);sum+=x.v*w;weights+=w});
- return {value:Math.max(0,sum/weights),count:pool.length};
+ const entries=Object.values(days)
+  .filter(d=>d.used?.[i]!=null && +d.type===type)
+  .map(d=>({v:+d.used[i]}));
+ // Do not silently substitute weekday history for weekend (or vice versa).
+ // Use that day type's configured fallback until matching history exists.
+ return {value:weightedAverage(entries) ?? Math.max(0,+fallback||0),count:entries.length};
+}
+function overallBaseline(i,days,fallback){
+ const entries=Object.values(days)
+  .filter(d=>d.used?.[i]!=null)
+  .map(d=>({v:+d.used[i]}));
+ return weightedAverage(entries) ?? Math.max(0,+fallback||0);
 }
 function train(i,days){
  const rows=[];for(const d of Object.values(days)){if(d.used?.[i]==null)continue;
@@ -34,9 +47,14 @@ export function forecastItem({itemIndex,time,observed,available,dayType,trafficF
  const base=baseline(itemIndex,dayType,days,fallbackTotal),model=train(itemIndex,days);
  let total=base.value,source=`historical daily baseline · ${base.count} day(s)`;
  if(model){const x=features(time,observed,dayType).map((v,j)=>v/model.scale[j]);
-  const predicted=x.reduce((a,v,j)=>a+v*model.coef[j],0),elapsed=Math.max(.05,Math.min(1,(hourOf(time)-11)/11));
-  total=.8*Math.max(observed,predicted)+.2*Math.max(observed,observed/elapsed);
-  source=`Ridge Regression · ${model.samples} checkpoints across ${model.days} days`;
+  const predicted=x.reduce((a,v,j)=>a+v*model.coef[j],0);
+  const elapsed=Math.max(.05,Math.min(1,(hourOf(time)-11)/11));
+  // Preserve the learned intraday pattern while calibrating the daily total
+  // to the selected day type's history or configured fallback.
+  const typeAdjustment=base.value-overallBaseline(itemIndex,days,fallbackTotal);
+  const calibrated=predicted+typeAdjustment;
+  total=.8*Math.max(observed,calibrated)+.2*Math.max(observed,observed/elapsed);
+  source=`Ridge Regression · ${model.samples} checkpoints across ${model.days} days · day-type adjusted`;
  }
  total=Math.max(observed,total*trafficFactor);
  const remaining=Math.max(0,total-observed),cook=Math.max(0,Math.ceil((remaining-available)*2-1e-8)/2);
