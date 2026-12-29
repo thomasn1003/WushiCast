@@ -1,0 +1,9 @@
+{
+  "name": "wushiland-prep-predictor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "node --check js/data.js && node --check js/model.js && node --check js/firebase-config.js && node --check js/firebase.js && node --check js/main.js"
+  }
+}

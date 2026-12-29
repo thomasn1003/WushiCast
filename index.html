@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#211a2b">
+  <meta name="description" content="A simple, data-informed prep forecasting tool for Wushiland staff.">
+  <title>Wushiland Prep</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Wushiland Prep home">
+      <span class="brand-mark">W</span>
+      <span><strong>Wushiland</strong><small>PREP FORECAST</small></span>
+    </a>
+    <div class="topbar-actions">
+      <span class="status-dot" id="connectionStatus">Connecting…</span>
+      <button class="button button-quiet button-small" id="out" type="button" hidden>Sign out</button>
+    </div>
+  </header>
+
+  <section id="login" class="login-card panel" hidden>
+    <p class="eyebrow">TEAM ACCESS</p>
+    <h1>Welcome back.</h1>
+    <p class="muted">Sign in or create an account to access your saved prep records from this website.</p>
+    <form id="form" class="stack">
+      <label>Email<input id="email" type="email" autocomplete="username" required placeholder="you@example.com"></label>
+      <label>Password<input id="pass" type="password" autocomplete="current-password" required></label>
+      <button class="button button-primary" type="submit">Sign in</button>
+      <button class="button button-secondary" id="register" type="button">Create an account</button>
+      <p class="small muted">Your daily records and forecast settings are saved to your own account.</p>
+    </form>
+  </section>
+
+  <p id="err" class="error-message" role="alert"></p>
+
+  <main id="app" hidden>
+    <section class="page-heading">
+      <div>
+        <p class="eyebrow">DAILY OPERATIONS</p>
+        <h1>Prep forecast</h1>
+        <p class="muted">Make the next batch based on what’s happening today.</p>
+      </div>
+      <div class="today-chip"><span class="live-dot"></span><span id="todayLabel">Today</span></div>
+    </section>
+
+    <section class="panel history-panel">
+      <div class="section-heading">
+        <div><p class="eyebrow">SAVED RECORDS</p><h2>Daily history</h2><p class="muted small">Choose a date to review what was made and recorded that day.</p></div>
+      </div>
+      <div class="history-controls">
+        <button class="button button-secondary button-small" id="prevDate" type="button" aria-label="Previous date">←</button>
+        <label class="history-date-label">Select date<input type="date" id="historyDate"></label>
+        <button class="button button-secondary button-small" id="nextDate" type="button" aria-label="Next date">→</button>
+      </div>
+      <div id="historyContent" class="history-content" aria-live="polite">Select a date to view saved records.</div>
+    </section>
+
+    <section class="panel controls-panel">
+      <div class="section-heading">
+        <div><p class="eyebrow">TODAY'S CONDITIONS</p><h2>Set the context</h2></div>
+        <span class="step-number">01</span>
+      </div>
+      <div class="control-grid">
+        <label>Current time<input type="time" id="time"></label>
+        <label>Day type<select id="day"><option value="0">Weekday</option><option value="1">Weekend</option><option value="2">Holiday</option></select></label>
+        <label>Expected traffic<select id="busy"><option value="0.8">Slower than usual</option><option value="1" selected>About normal</option><option value="1.25">Busier than usual</option></select></label>
+      </div>
+    </section>
+
+    <section class="section-heading list-heading">
+      <div><p class="eyebrow">LIVE RECOMMENDATIONS</p><h2>What should we prep?</h2><p class="muted small">Enter the current batch/barrel and available prep for each item.</p></div>
+      <span class="step-number">02</span>
+    </section>
+    <div id="list" class="item-grid"></div>
+
+    <section class="checkpoint-panel">
+      <div class="checkpoint-copy"><span class="checkpoint-icon">↗</span><div><strong>Save a time checkpoint</strong><p>Record where production is at now. More checkpoints help the model learn your daily pattern.</p></div></div>
+      <button id="checkpoint" class="button button-primary" type="button">Save checkpoint</button>
+      <p id="checkpointMsg" class="status-message" role="status">No checkpoint saved yet for this time.</p>
+    </section>
+
+    <section class="panel data-panel">
+      <details>
+        <summary><span><span class="eyebrow">MODEL TRAINING</span><strong>Closing totals &amp; learning data</strong><small>Save the day's final production and waste.</small></span><span class="chevron">⌄</span></summary>
+        <div class="details-content">
+          <div class="control-grid two">
+            <label>Date<input type="date" id="ld"></label>
+            <label>Day type<select id="lt"><option value="0">Weekday</option><option value="1">Weekend</option><option value="2">Holiday</option></select></label>
+          </div>
+          <p class="muted small">Enter the total made and thrown out at closing. The app uses made minus waste as a simple historical usage proxy. If you can record actual customer demand later, that will make the forecasts stronger.</p>
+          <div id="log" class="closing-grid"></div>
+          <button id="save" class="button button-primary" type="button" disabled>Save closing totals</button>
+          <p id="msg" class="status-message" role="status">Loading saved days…</p>
+          <div class="model-summary" id="learned"></div>
+        </div>
+      </details>
+    </section>
+
+    <section class="panel data-panel">
+      <details>
+        <summary><span><span class="eyebrow">OPTIONAL SETTINGS</span><strong>Fallback daily estimates</strong><small>Used until enough checkpoint history exists.</small></span><span class="chevron">⌄</span></summary>
+        <div class="details-content"><div id="pars" class="fallback-grid"></div></div>
+      </details>
+    </section>
+    <footer><span>Wushiland Prep</span><span>Forecasts are estimates — use staff judgment.</span></footer>
+  </main>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
