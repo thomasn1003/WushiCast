@@ -1,8 +1,8 @@
-# Wushiland Prep
+# WushiCast
 
 **Smarter preparation. Better daily operations.**
 
-Wushiland Prep is a preparation forecasting tool designed to help staff make better decisions about daily production.
+WushiCast is a preparation forecasting tool designed to help staff make better decisions about daily production.
 
 Instead of relying entirely on guesswork, the application uses recorded production checkpoints and historical preparation data to estimate what should be prepared next.
 
@@ -17,7 +17,7 @@ Instead of relying entirely on guesswork, the application uses recorded producti
 
 ## Getting Started
 
-1. Open the Wushiland Prep website.
+1. Open the WushiCast website.
 2. Create an account using your email and password.
 3. Sign in to access the preparation dashboard.
 4. Select the current day type and enter the relevant operating conditions.
@@ -28,7 +28,7 @@ Instead of relying entirely on guesswork, the application uses recorded producti
 
 ## How Forecasting Works
 
-Wushiland Prep uses historical production checkpoints and closing records to estimate preparation needs.
+WushiCast uses historical production checkpoints and closing records to estimate preparation needs.
 
 The forecasting system combines historical averages with a lightweight regression model when sufficient historical data is available.
 
@@ -51,5 +51,5 @@ Currently, records are associated with individual accounts and are not automatic
 
 ---
 
-**Wushiland Prep**  
+**WushiCast**  
 A tool for smarter daily preparation.
