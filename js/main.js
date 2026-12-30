@@ -1,5 +1,5 @@
 import {ITEMS,unitFor,defaultBaseline,localDateString,dayTypeForDate} from "./data.js";
-import {forecastItem} from "./model.js";
+import {forecastItem,clockLabel} from "./model.js";
 import {initializeFirebase} from "./firebase.js";
 const $=id=>document.getElementById(id);
 let days={},baselines={},remote=null,daySubscription=null,baselineSubscription=null,currentUser=null;
@@ -24,7 +24,8 @@ function update(){
   const result=forecastItem({itemIndex:i,time,observed:used,available,dayType:type,trafficFactor:traffic,days,fallbackTotal:defaultBaseline(i,type,baselines)});
   out.textContent=result.cook?`Cook ${result.cook} ${unitFor(i,result.cook)}`:"Don't cook";
   if(!result.cook)out.classList.add("no-cook");
-  detail.textContent=`Forecast total ${result.predictedTotal.toFixed(1)} · remaining demand ${result.remainingDemand.toFixed(1)} · available ${available.toFixed(1)}. ${result.source}.`;
+  const lasts=result.runsOut===null?"Current stock should last until close":`Current stock lasts until about ${clockLabel(result.runsOut)}`;
+  detail.textContent=`${lasts}. Still needed today: ${result.remainingDemand.toFixed(1)} · on hand: ${available.toFixed(1)}. ${result.source}.`;
  });
 }
 function renderHistory(){

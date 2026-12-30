@@ -43,20 +43,30 @@ function train(i,days){
  for(let j=1;j<n;j++)A[j][j]+=1.5;
  return {coef:solve(A,b),scale,samples:rows.length,days:dates.size};
 }
+const OPEN=11,CLOSE=22;
+export const clockLabel=h=>{let m=Math.round(h*60),H=Math.floor(m/60);m%=60;return `${H%12||12}:${String(m).padStart(2,"0")} ${H>=12?"PM":"AM"}`};
 export function forecastItem({itemIndex,time,observed,available,dayType,trafficFactor,days,fallbackTotal}){
  const base=baseline(itemIndex,dayType,days,fallbackTotal),model=train(itemIndex,days);
- let total=base.value,source=`historical daily baseline · ${base.count} day(s)`;
+ const now=hourOf(time),elapsed=Math.max(0,now-OPEN),left=Math.max(0,CLOSE-now);
+ // 1) What a usual day would still need from this time until close.
+ let usual=base.value*left/(CLOSE-OPEN),source=`Usual day: ${base.count} saved day(s)`;
  if(model){const x=features(time,observed,dayType).map((v,j)=>v/model.scale[j]);
   const predicted=x.reduce((a,v,j)=>a+v*model.coef[j],0);
-  const elapsed=Math.max(.05,Math.min(1,(hourOf(time)-11)/11));
-  // Preserve the learned intraday pattern while calibrating the daily total
-  // to the selected day type's history or configured fallback.
   const typeAdjustment=base.value-overallBaseline(itemIndex,days,fallbackTotal);
-  const calibrated=predicted+typeAdjustment;
-  total=.8*Math.max(observed,calibrated)+.2*Math.max(observed,observed/elapsed);
-  source=`Ridge Regression · ${model.samples} checkpoints across ${model.days} days · day-type adjusted`;
+  usual=Math.max(0,predicted+typeAdjustment-observed);
+  source=`Learned from ${model.samples} checkpoints across ${model.days} days`;
  }
- total=Math.max(observed,total*trafficFactor);
- const remaining=Math.max(0,total-observed),cook=Math.max(0,Math.ceil((remaining-available)*2-1e-8)/2);
- return {predictedTotal:total,remainingDemand:remaining,cook,source,trained:!!model};
+ usual*=trafficFactor;
+ // 2) What today's own speed says is still needed.
+ const rate=elapsed>0?observed/elapsed:0,pace=rate*left;
+ // Trust today's speed more as the day goes on (up to 80% after 4 hours).
+ const weight=Math.min(.8,elapsed/5);
+ const remaining=(1-weight)*usual+weight*pace;
+ const shortfall=remaining-available;
+ // Being short by under a quarter unit is not worth a new one that may be wasted.
+ const cook=shortfall<.25?0:Math.ceil(shortfall*2-1e-8)/2;
+ // When the current stock should run out at the expected speed.
+ const speed=left>0?remaining/left:0;
+ const runsOut=speed>0&&available<remaining?now+available/speed:null;
+ return {predictedTotal:observed+remaining,remainingDemand:remaining,cook,runsOut,source,trained:!!model};
 }
