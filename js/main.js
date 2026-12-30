@@ -1,5 +1,5 @@
 import {ITEMS,unitFor,defaultBaseline,localDateString,dayTypeForDate} from "./data.js";
-import {forecastItem,clockLabel} from "./model.js";
+import {forecastItem,shopBusyness,clockLabel} from "./model.js";
 import {initializeFirebase} from "./firebase.js";
 const $=id=>document.getElementById(id);
 let days={},baselines={},remote=null,daySubscription=null,baselineSubscription=null,currentUser=null;
@@ -15,17 +15,20 @@ function render(){
  $("pars").innerHTML=ITEMS.map(([name],i)=>`<div class="closing-row"><span class="row-title">${name}</span><label>Weekday<input type="number" min="0" step=".5" data-baseline="0-${i}" value="${defaultBaseline(i,0,baselines)}"></label><label>Weekend<input type="number" min="0" step=".5" data-baseline="1-${i}" value="${defaultBaseline(i,1,baselines)}"></label></div>`).join("");
 }
 function update(){
- const time=$("time").value,type=+$("day").value,traffic=+$("busy").value;
+ const time=$("time").value,type=+$("day").value;
+ const entries=[];ITEMS.forEach((_,i)=>{const raw=$(`n${i}`).value,n=+raw;if(raw!==""&&Number.isInteger(n)&&n>=1)entries.push({itemIndex:i,used:n-+$(`f${i}`).value,fallbackTotal:defaultBaseline(i,type,baselines)})});
+ const busy=time?shopBusyness({entries,time,dayType:type,days}):{factor:1,label:"Enter the time"};
+ $("busyLabel").textContent=busy.label;
  ITEMS.forEach((_,i)=>{const out=$(`o${i}`),detail=$(`h${i}`),raw=$(`n${i}`).value;out.classList.remove("no-cook");
   if(!time||raw===""){out.textContent="Enter current count";detail.textContent="Add the current batch or barrel number.";return}
   const count=+raw;if(!Number.isInteger(count)||count<1){out.textContent="Check count";detail.textContent="Enter a whole number of 1 or higher.";return}
   const [h,m]=time.split(":").map(Number);if(h+m/60<11||h+m/60>=22){out.textContent="Outside shop hours";detail.textContent="Forecast is configured for 11 AM–10 PM.";return}
   const front=+$(`f${i}`).value,back=Math.max(0,+$(`b${i}`).value||0),used=Math.max(0,count-front),available=front+back;
-  const result=forecastItem({itemIndex:i,time,observed:used,available,dayType:type,trafficFactor:traffic,days,fallbackTotal:defaultBaseline(i,type,baselines)});
+  const result=forecastItem({itemIndex:i,time,observed:used,available,dayType:type,busyFactor:busy.factor,days,fallbackTotal:defaultBaseline(i,type,baselines)});
   out.textContent=result.cook?`Cook ${result.cook} ${unitFor(i,result.cook)}`:"Don't cook";
   if(!result.cook)out.classList.add("no-cook");
   const lasts=result.runsOut===null?"Current stock should last until close":`Current stock lasts until about ${clockLabel(result.runsOut)}`;
-  detail.textContent=`${lasts}. Still needed today: ${result.remainingDemand.toFixed(1)} · on hand: ${available.toFixed(1)}. ${result.source}.`;
+  detail.textContent=`${lasts}. Still needed today: ${result.remainingDemand.toFixed(1)} · used: ${used.toFixed(1)} · left: ${available.toFixed(1)}. ${result.source}.`;
  });
 }
 function renderHistory(){
