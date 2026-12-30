@@ -45,7 +45,18 @@ function train(i,days){
 }
 const OPEN=11,CLOSE=22;
 export const clockLabel=h=>{let m=Math.round(h*60),H=Math.floor(m/60);m%=60;return `${H%12||12}:${String(m).padStart(2,"0")} ${H>=12?"PM":"AM"}`};
-export function forecastItem({itemIndex,time,observed,available,dayType,trafficFactor,days,fallbackTotal}){
+// Shop-wide busyness: what has been used so far compared with a usual day by this time.
+export function shopBusyness({entries,time,dayType,days}){
+ const elapsed=Math.max(0,Math.min(CLOSE,hourOf(time))-OPEN);
+ let used=0,expected=0;
+ for(const e of entries){used+=e.used;expected+=baseline(e.itemIndex,dayType,days,e.fallbackTotal).value*elapsed/(CLOSE-OPEN)}
+ if(elapsed<1||!expected)return {factor:1,label:elapsed<1?"Too early to tell":"Enter counts below"};
+ const ratio=Math.max(.25,Math.min(2,used/expected));
+ const factor=1+Math.min(.8,elapsed/5)*(ratio-1);
+ const word=ratio<.8?"Slow":ratio>1.2?"Busy":"Normal";
+ return {factor,label:`${word} (${Math.round(ratio*100)}% of usual)`};
+}
+export function forecastItem({itemIndex,time,observed,available,dayType,busyFactor,days,fallbackTotal}){
  const base=baseline(itemIndex,dayType,days,fallbackTotal),model=train(itemIndex,days);
  const now=hourOf(time),elapsed=Math.max(0,now-OPEN),left=Math.max(0,CLOSE-now);
  // 1) What a usual day would still need from this time until close.
@@ -56,7 +67,7 @@ export function forecastItem({itemIndex,time,observed,available,dayType,trafficF
   usual=Math.max(0,predicted+typeAdjustment-observed);
   source=`Learned from ${model.samples} checkpoints across ${model.days} days`;
  }
- usual*=trafficFactor;
+ usual*=busyFactor;
  // 2) What today's own speed says is still needed.
  const rate=elapsed>0?observed/elapsed:0,pace=rate*left;
  // Trust today's speed more as the day goes on (up to 80% after 4 hours).
